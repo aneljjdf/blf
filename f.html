@@ -3,12 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Babel - 异常收容终端</title>
+<title>随笔 · 分栏</title>
 
-<!-- 引入等宽字体（打字机感）与粗黑体 -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
 
 <style>
+@font-face {
+  font-family: "My Font";
+  src: url("./fonts/myfont.ttf") format("truetype");
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -16,522 +20,452 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ===== 巴别塔档案主题变量 ===== */
-:root {
-  --bg-dark: #0b0c0d;          /* 深渊黑 */
-  --panel-bg: rgba(90, 118, 116, 0.95); /* 深海青灰底 */
-  --panel-bg-dark: rgba(42, 55, 54, 0.95);
-  --text-light: #e2e6e5;       /* 泛黄白 */
-  --text-dark: #1a1c1c;        /* 纯黑 */
-  --accent-red: #a3222b;       /* 警戒红 */
-  --border-light: rgba(255,255,255,0.4);
-  --font-mono: "Share Tech Mono", "Courier New", monospace;
-  --font-title: "Noto Sans SC", sans-serif;
-}
-
 body {
-  background-color: var(--bg-dark);
-  color: var(--text-light);
-  line-height: 1.8;
-  font-family: var(--font-mono);
-  min-height: 100vh;
+  font-family: "Noto Sans SC", -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #2a2a2a;
+  line-height: 1.9;
+  -webkit-font-smoothing: antialiased;
+  font-weight: 400;
   position: relative;
-  overflow-x: hidden;
+  min-height: 100vh;
 }
 
-/* ===== 背景层 ===== */
+/* ===== 背景图 ===== */
 #bg {
   position: fixed;
   inset: 0;
-  z-index: -3;
+  z-index: -2;
   background-size: cover;
-  background-position: center;
+  background-position: center top;
   background-repeat: no-repeat;
-  background-color: var(--bg-dark);
-  filter: grayscale(40%) contrast(120%) brightness(0.6); /* 让背景图更暗更阴间 */
-  transition: background-image 0.5s ease;
+  background-color: #e8e6e2;
 }
 
+/* ===== 遮罩 ===== */
 #bgMask {
   position: fixed;
   inset: 0;
-  z-index: -2;
-  background: rgba(11, 12, 13, 0.85);
-  pointer-events: none;
-  transition: background 0.1s linear;
-}
-
-/* ===== 新版网格与扫描线特效 ===== */
-#fx-layer {
-  position: fixed;
-  inset: 0;
   z-index: -1;
+  background: rgba(248, 247, 245, 0.82);
   pointer-events: none;
-  /* 1. 细密的背景网格 */
-  background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 24px 24px; /* 网格大小 */
-  background-position: center center;
-}
-
-/* 2. 屏幕扫描线（CRT显示器质感） */
-#fx-layer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.25) 50%);
-  background-size: 100% 4px; /* 每4像素一条黑线 */
 }
 
 /* ===== 内容容器 ===== */
 .page {
-  max-width: 760px;
+  max-width: 680px;
   margin: 0 auto;
-  padding: 50px 24px 120px;
+  padding: 60px 28px 160px;
+  transition: max-width 0.5s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* ===== 顶部控制区 ===== */
+/* 当分栏有展开的栏大于1时，解除宽度限制 */
+.page.multi-col {
+  max-width: 1450px;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+
+/* ===== 顶栏 ===== */
 .topbar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 56px;
   gap: 20px;
   flex-wrap: wrap;
 }
 
-.topbar .title-wrapper {
-  display: flex;
-  flex-direction: column;
-}
-
-.topbar .subtitle {
-  font-size: 11px;
-  color: var(--accent-red);
-  letter-spacing: 0.2em;
-  font-family: var(--font-mono);
-  margin-bottom: 4px;
-}
-
+/* 可编辑标题 */
 .topbar .title {
-  font-family: var(--font-title);
-  font-size: 24px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: var(--text-light);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #1a1a1a;
   outline: none;
   cursor: text;
-  padding: 0;
-  border-bottom: 2px solid transparent;
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
   transition: border-color 0.3s ease;
   min-width: 40px;
-  text-shadow: 2px 2px 0 #000;
+  word-break: break-all;
 }
 
-.topbar .title:hover { border-bottom-color: var(--accent-red); }
-.topbar .title:focus { border-bottom-color: var(--accent-red); }
-.topbar .title:empty::before { content: "未命名档案"; color: #666; }
+.topbar .title:hover {
+  border-bottom-color: #d8d6d2;
+}
+
+.topbar .title:focus {
+  border-bottom-color: #b8b6b2;
+}
+
+.topbar .title:empty::before {
+  content: "未命名";
+  color: #c8c8c5;
+}
 
 .topbar .btns {
   display: flex;
-  gap: 12px;
+  gap: 20px;
   flex-shrink: 0;
-  padding-bottom: 4px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .topbar button {
-  background: var(--panel-bg-dark);
-  border: 1px solid var(--border-light);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-light);
-  cursor: pointer;
-  padding: 6px 12px;
-  transition: all 0.2s ease;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.25em;
   text-transform: uppercase;
+  color: #b0b0ad;
+  cursor: pointer;
+  padding: 4px 0;
+  transition: color 0.3s ease;
+  white-space: nowrap;
 }
 
 .topbar button:hover {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
-  color: #fff;
+  color: #1a1a1a;
 }
 
-/* ===== 控制台 UI ===== */
-.console-panel {
-  background: var(--panel-bg);
-  border: 1px solid var(--border-light);
-  border-top: 4px solid var(--accent-red); 
-  padding: 12px 16px;
-  margin-bottom: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-shadow: 6px 6px 0 rgba(0,0,0,0.5); 
+.topbar button:disabled {
+  color: #dedcd8;
+  cursor: not-allowed;
 }
 
-.panel-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+/* 分栏数小提示 */
+#colCountHint {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: #c0c0bd;
+  margin-left: 2px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
 }
 
-.panel-label {
-  font-size: 12px;
-  color: var(--text-dark);
-  font-weight: bold;
-  letter-spacing: 0.1em;
-  min-width: 60px;
-}
-
-.font-btn {
-  background: transparent;
-  border: 1px dashed rgba(0,0,0,0.4);
-  font-family: var(--font-title);
-  font-size: 12px;
-  color: var(--text-dark);
-  cursor: pointer;
-  padding: 4px 10px;
-  transition: all 0.2s ease;
-}
-
-.font-btn:hover {
-  background: rgba(255,255,255,0.2);
-}
-
-.font-btn.active {
-  background: var(--text-dark);
-  color: var(--text-light);
-  border-style: solid;
-}
-
+/* ===== 遮罩滑动条 ===== */
 .mask-control {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 200px;
+  gap: 16px;
+  margin-bottom: 48px;
+  padding: 8px 0;
 }
 
 .mask-control input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   flex: 1;
-  height: 6px;
-  background: rgba(0,0,0,0.2);
-  border: 1px solid rgba(0,0,0,0.3);
+  height: 1px;
+  background: #dcdad6;
   outline: none;
   cursor: pointer;
+  border-radius: 1px;
+  transition: background 0.3s ease;
+}
+
+.mask-control input[type="range"]:hover {
+  background: #c0beba;
 }
 
 .mask-control input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 12px;
-  height: 20px;
-  background: var(--accent-red);
+  appearance: none;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: #1a1a1a;
   cursor: pointer;
-  border: 1px solid #000;
-  box-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+  border: none;
+  transition: height 0.25s cubic-bezier(.38,.005,.215,1);
+}
+
+.mask-control input[type="range"]:hover::-webkit-slider-thumb {
+  height: 20px;
+}
+
+.mask-control input[type="range"]::-moz-range-thumb {
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: #1a1a1a;
+  cursor: pointer;
+  border: none;
 }
 
 .mask-control .value {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  color: var(--text-dark);
-  font-weight: bold;
-  min-width: 30px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: #c0c0bd;
+  min-width: 24px;
   text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
 }
 
-/* ===== 巨大的主窗口 ===== */
-.window-frame {
-  background: var(--panel-bg);
-  border: 2px solid var(--text-light);
-  box-shadow: 8px 8px 0 rgba(0,0,0,0.6);
+/* ===== 分栏容器 ===== */
+#columnsContainer {
+  display: flex;
+  gap: 32px;
+  width: 100%;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+/* 每一栏 */
+.col {
+  flex: 1 1 0;
+  min-width: 260px;
   display: flex;
   flex-direction: column;
+  position: relative;
+  transition: all 0.3s ease;
 }
 
-.window-header {
-  background: var(--text-light);
-  color: var(--text-dark);
-  padding: 6px 12px;
+/* 栏的头部（用于放置折叠按钮，极简，不干扰视线） */
+.col-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  font-family: var(--font-title);
-  font-weight: bold;
-  font-size: 13px;
-  border-bottom: 2px solid var(--text-dark);
+  justify-content: flex-start;
+  height: 24px; /* 给个固定高度，把内容往下压一点 */
+  margin-bottom: 4px;
 }
 
-.window-btns {
-  display: flex;
-  gap: 4px;
+/* 减号按钮 */
+.btn-collapse {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 16px;
+  color: #c8c8c5;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 6px;
+  transition: color 0.3s ease, opacity 0.3s ease;
+  opacity: 0.5;
 }
-.window-btns span {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--text-dark);
-  background: transparent;
-  line-height: 12px;
-  text-align: center;
-  font-size: 10px;
+
+.col:hover .btn-collapse {
+  opacity: 1;
+}
+
+.btn-collapse:hover {
+  color: #1a1a1a;
+}
+
+/* 折叠状态下的样式 */
+.col.collapsed {
+  flex: 0 0 24px; /* 压缩到极小宽度 */
+  min-width: 24px;
   cursor: pointer;
 }
-.window-btns span.close {
-  background: var(--accent-red);
-  color: #fff;
-  border-color: var(--accent-red);
+
+.col.collapsed .btn-collapse {
+  opacity: 1;
+  color: #1a1a1a;
 }
 
-#editor {
+.col.collapsed textarea {
+  display: none;
+}
+
+/* 分栏内的编辑区 */
+.col textarea {
   width: 100%;
-  min-height: 55vh;
+  flex: 1;
+  min-height: 70vh;
   border: none;
   outline: none;
   background: transparent;
-  font-family: var(--font-title);
-  font-size: 16px;
-  font-weight: 700; 
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
   line-height: 2;
-  letter-spacing: 0.05em;
-  color: var(--text-dark);
+  letter-spacing: 0.04em;
+  color: #2a2a2a;
   resize: none;
-  padding: 24px;
+  padding: 0;
   overflow: hidden;
   field-sizing: content;
 }
 
-#editor::placeholder {
-  color: rgba(26, 28, 28, 0.4);
-  font-style: italic;
+.col textarea::placeholder {
+  color: #b8b8b5;
+  letter-spacing: 0.06em;
 }
 
-/* 字体应用 */
-body.font-default #editor { font-family: var(--font-title); font-weight: 700; }
-body.font-apple #editor { font-family: -apple-system, sans-serif; font-weight: 500; letter-spacing: 0; }
-body.font-korean #editor { font-family: "Noto Sans KR", sans-serif; font-weight: 400; letter-spacing: 0.02em; }
-
-.window-footer {
-  border-top: 2px dashed var(--border-light);
-  padding: 10px 16px;
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-dark);
+/* ===== 手机 ===== */
+@media (max-width: 600px) {
+  .page {
+    padding: 40px 20px 140px;
+  }
+  .page.multi-col {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  #columnsContainer {
+    gap: 16px;
+  }
+  .col {
+    min-width: 100%;
+  }
+  .col textarea {
+    font-size: 14px;
+    min-height: 40vh;
+  }
+  .topbar {
+    margin-bottom: 40px;
+    gap: 12px;
+  }
+  .topbar .title {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+  }
+  .topbar .btns {
+    gap: 14px;
+  }
+  .topbar button {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+  }
+  .mask-control {
+    margin-bottom: 36px;
+  }
+  .mask-control input[type="range"]::-webkit-slider-thumb {
+    height: 16px;
+  }
 }
-.blink {
-  animation: blink 1s step-end infinite;
-}
-@keyframes blink { 50% { opacity: 0; } }
 
 /* ===== 保存提示 ===== */
 #saved {
   position: fixed;
-  bottom: 30px;
+  bottom: 28px;
   left: 50%;
   transform: translateX(-50%) translateY(10px);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  letter-spacing: 0.1em;
-  color: var(--text-light);
-  background: var(--accent-red);
-  padding: 8px 16px;
-  border: 1px solid #fff;
-  box-shadow: 4px 4px 0 rgba(0,0,0,0.5);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #9a9a97;
   opacity: 0;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.4s ease, transform 0.4s ease;
   pointer-events: none;
-  z-index: 100;
+  z-index: 10;
 }
 
 #saved.show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
-
-@media (max-width: 600px) {
-  .page { padding: 30px 16px 100px; }
-  .topbar .title { font-size: 20px; }
-  #editor { font-size: 15px; padding: 16px; }
-  .console-panel { padding: 10px; }
-  .window-header { font-size: 12px; }
-}
 </style>
 </head>
-<body class="font-default">
+<body>
 
 <div id="bg"></div>
 <div id="bgMask"></div>
-<div id="fx-layer"></div> <!-- 这里改成了新的网格层 -->
 
-<div class="page">
+<div class="page" id="pageContainer">
 
   <div class="topbar">
-    <div class="title-wrapper">
-      <div class="subtitle">BABEL ARCHIVE // SEC-01</div>
-      <div class="title" id="title" contenteditable="true" spellcheck="false">巴别塔异常收容档案</div>
-    </div>
+    <div class="title" id="title" contenteditable="true" spellcheck="false">随笔</div>
     <div class="btns">
-      <button id="btnUpload">载入环境图像</button>
-      <button id="btnClearBg">清空环境</button>
+      <button id="btnUpload">换背景</button>
+      <button id="btnClearBg">清除背景</button>
+      <button id="btnAddCol">分栏＋</button>
+      <button id="btnRemoveCol">分栏－</button>
+      <span id="colCountHint">1</span>
     </div>
   </div>
 
-  <div class="console-panel">
-    <div class="panel-row">
-      <span class="panel-label">[FONT]</span>
-      <button class="font-btn active" data-font="default">标准档案体</button>
-      <button class="font-btn" data-font="apple">极简无衬线</button>
-      <button class="font-btn" data-font="korean">韩系排版</button>
-    </div>
-    <div class="panel-row">
-      <span class="panel-label">[OPACITY]</span>
-      <div class="mask-control">
-        <input type="range" id="maskRange" min="20" max="100" value="85">
-        <span class="value" id="maskValue">85</span>
-      </div>
-    </div>
+  <div class="mask-control">
+    <input type="range" id="maskRange" min="0" max="100" value="82">
+    <span class="value" id="maskValue">82</span>
   </div>
 
-  <div class="window-frame">
-    <div class="window-header">
-      <span>📄 收容编号: Babel-001</span>
-      <div class="window-btns">
-        <span>_</span>
-        <span>□</span>
-        <span class="close">×</span>
-      </div>
-    </div>
-    
-    <textarea id="editor" placeholder="异常体外形描述已删除。状态符合人类健康标准，可通过身份认证。请在此输入观察日志……"></textarea>
-    
-    <div class="window-footer">
-      <span>AUTH: LEVEL-4</span>
-      <span>REC [<span class="blink">■</span>]</span>
-    </div>
-  </div>
+  <!-- 分栏容器 -->
+  <div id="columnsContainer"></div>
 
 </div>
 
-<div id="saved">[ 数据已同步 ]</div>
+<div id="saved">已保存</div>
 
 <input type="file" id="fileInput" accept="image/*" hidden>
 
 <script>
-/* ===== DOM ===== */
+/* ===== 元素 ===== */
 const bg = document.getElementById('bg');
 const bgMask = document.getElementById('bgMask');
-const editor = document.getElementById('editor');
 const savedTip = document.getElementById('saved');
 const fileInput = document.getElementById('fileInput');
 const maskRange = document.getElementById('maskRange');
 const maskValue = document.getElementById('maskValue');
 const titleEl = document.getElementById('title');
-const fontBtns = document.querySelectorAll('.font-btn');
+const columnsContainer = document.getElementById('columnsContainer');
+const btnAddCol = document.getElementById('btnAddCol');
+const btnRemoveCol = document.getElementById('btnRemoveCol');
+const colCountHint = document.getElementById('colCountHint');
+const pageContainer = document.getElementById('pageContainer');
 
-/* ===== 存储键名 ===== */
-const KEY_TEXT = 'babel_text';
-const KEY_MASK = 'babel_mask';
-const KEY_TITLE = 'babel_title';
-const KEY_FONT = 'babel_font';
+/* ===== 键名 ===== */
+const KEY_TEXT = 'suibi_text';
+const KEY_BG = 'suibi_bg';
+const KEY_MASK = 'suibi_mask';
+const KEY_TITLE = 'suibi_title';
+const KEY_COLUMNS = 'suibi_columns';
+
+/* ===== 状态 ===== */
+// 存储对象格式：{ value: '', collapsed: false }
+let columnData = [];
 
 /* ===== 自动增高 ===== */
-function autoGrow() {
-  editor.style.height = 'auto';
-  editor.style.height = editor.scrollHeight + 'px';
+function autoGrowTextarea(ta) {
+  if (!ta) return;
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+}
+
+function autoGrowAll() {
+  document.querySelectorAll('.col:not(.collapsed) textarea').forEach(ta => {
+    autoGrowTextarea(ta);
+  });
 }
 
 /* ===== 应用遮罩 ===== */
 function applyMask(percent) {
   const alpha = percent / 100;
-  bgMask.style.background = `rgba(11, 12, 13, ${alpha})`;
+  bgMask.style.background = `rgba(248, 247, 245, ${alpha})`;
   maskValue.textContent = percent;
 }
 
-/* ===== 切换字体 ===== */
-function setFont(fontId) {
-  document.body.classList.remove('font-apple', 'font-korean', 'font-default');
-  document.body.classList.add('font-' + fontId);
-  
-  fontBtns.forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.font === fontId);
-  });
-  
-  localStorage.setItem(KEY_FONT, fontId);
-  setTimeout(autoGrow, 30);
+/* ===== 保存提示 ===== */
+let savedTimer = null;
+function showSaved() {
+  savedTip.classList.add('show');
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => {
+    savedTip.classList.remove('show');
+  }, 1200);
 }
 
-/* ==========================================
-   IndexedDB 核心逻辑（无惧大图，替代 localStorage）
-========================================== */
-let db;
-const dbReq = indexedDB.open('BabelTerminalDB_v2', 1); // 升级版本号
-dbReq.onupgradeneeded = (e) => {
-  const db = e.target.result;
-  if (!db.objectStoreNames.contains('images')) {
-    db.createObjectStore('images');
+/* ===== 更新状态与布局 ===== */
+function updateLayoutState() {
+  const n = columnData.length;
+  const expandedN = columnData.filter(c => !c.collapsed).length;
+
+  // 更新顶部计数和减号按钮
+  colCountHint.textContent = n;
+  btnRemoveCol.disabled = n <= 1;
+
+  // 控制页面宽度：如果有超过1个展开的栏，就变宽
+  if (expandedN > 1) {
+    pageContainer.classList.add('multi-col');
+  } else {
+    pageContainer.classList.remove('multi-col');
   }
-};
-dbReq.onsuccess = (e) => {
-  db = e.target.result;
-  if (db) {
-    const tx = db.transaction('images', 'readonly');
-    const store = tx.objectStore('images');
-    const getReq = store.get('bgImage');
-    getReq.onsuccess = () => {
-      if (getReq.result) {
-        bg.style.backgroundImage = `url(${getReq.result})`;
-      }
-    };
-  }
-};
-
-function saveBgToDB(base64Str) {
-  if (!db) return;
-  const tx = db.transaction('images', 'readwrite');
-  const store = tx.objectStore('images');
-  store.put(base64Str, 'bgImage');
 }
 
-function clearBgFromDB() {
-  if (!db) return;
-  const tx = db.transaction('images', 'readwrite');
-  const store = tx.objectStore('images');
-  store.delete('bgImage');
-}
-
-/* ===== 初始化 ===== */
-window.addEventListener('DOMContentLoaded', () => {
-  const t = localStorage.getItem(KEY_TEXT);
-  if (t) editor.value = t;
-
-  const m = localStorage.getItem(KEY_MASK);
-  const initMask = m !== null ? parseInt(m, 10) : 85;
-  maskRange.value = initMask;
-  applyMask(initMask);
-
-  const ti = localStorage.getItem(KEY_TITLE);
-  if (ti) titleEl.textContent = ti;
-
-  const savedFont = localStorage.getItem(KEY_FONT) || 'default';
-  setFont(savedFont);
-
-  autoGrow();
-});
-
-/* ===== 交互事件 ===== */
-maskRange.addEventListener('input', () => {
-  const v = parseInt(maskRange.value, 10);
-  applyMask(v);
-  localStorage.setItem(KEY_MASK, v);
-});
-
+/* ===== 标题保存 ===== */
 let titleTimer = null;
 titleEl.addEventListener('input', () => {
   clearTimeout(titleTimer);
@@ -552,26 +486,187 @@ titleEl.addEventListener('blur', () => {
   localStorage.setItem(KEY_TITLE, titleEl.textContent.trim());
 });
 
-let textTimer = null;
-editor.addEventListener('input', () => {
-  autoGrow();
-  clearTimeout(textTimer);
-  textTimer = setTimeout(() => {
-    localStorage.setItem(KEY_TEXT, editor.value);
-    showSaved();
-  }, 600);
-});
+/* ===== 保存所有栏数据 ===== */
+function saveAllColumns() {
+  // 同步 DOM 里的 value 到数据对象中
+  const textareas = columnsContainer.querySelectorAll('textarea');
+  textareas.forEach((ta, index) => {
+    if (columnData[index]) {
+      columnData[index].value = ta.value;
+    }
+  });
 
-let savedTimer = null;
-function showSaved() {
-  savedTip.classList.add('show');
-  clearTimeout(savedTimer);
-  savedTimer = setTimeout(() => {
-    savedTip.classList.remove('show');
-  }, 1500);
+  localStorage.setItem(KEY_COLUMNS, JSON.stringify(columnData));
+
+  // 保留旧版 key 兼容（如果存在第一栏）
+  if (columnData.length > 0) {
+    localStorage.setItem(KEY_TEXT, columnData[0].value);
+  }
+  showSaved();
 }
 
-/* 换背景 */
+let saveColumnsTimer = null;
+function scheduleSaveColumns() {
+  clearTimeout(saveColumnsTimer);
+  saveColumnsTimer = setTimeout(() => {
+    saveAllColumns();
+  }, 600);
+}
+
+/* ===== 绑定 textarea 事件 ===== */
+function bindTextareaEvents(ta) {
+  ta.addEventListener('input', () => {
+    autoGrowTextarea(ta);
+    scheduleSaveColumns();
+  });
+  autoGrowTextarea(ta);
+}
+
+/* ===== 创建一栏 ===== */
+function createColumn(data = { value: '', collapsed: false }) {
+  const col = document.createElement('div');
+  col.className = 'col' + (data.collapsed ? ' collapsed' : '');
+
+  // 头部（放折叠按钮）
+  const header = document.createElement('div');
+  header.className = 'col-header';
+
+  const btn = document.createElement('button');
+  btn.className = 'btn-collapse';
+  btn.title = data.collapsed ? '展开' : '折叠';
+  btn.textContent = data.collapsed ? '+' : '−'; // 减号
+
+  header.appendChild(btn);
+  col.appendChild(header);
+
+  // 文本框
+  const ta = document.createElement('textarea');
+  ta.placeholder = '在这里写点什么……';
+  ta.value = data.value || '';
+  ta.spellcheck = false;
+
+  col.appendChild(ta);
+  columnsContainer.appendChild(col);
+
+  // 绑定事件
+  bindTextareaEvents(ta);
+
+  // 点击减号折叠/展开
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation(); // 阻止冒泡
+    toggleCollapse(col, btn, data);
+  });
+
+  // 如果已经折叠，点击整个区域也能展开
+  col.addEventListener('click', () => {
+    if (col.classList.contains('collapsed')) {
+      toggleCollapse(col, btn, data);
+    }
+  });
+
+  return ta;
+}
+
+/* ===== 折叠/展开逻辑 ===== */
+function toggleCollapse(colElement, btnElement, dataRef) {
+  const isCollapsed = colElement.classList.toggle('collapsed');
+  
+  // 更新数据
+  dataRef.collapsed = isCollapsed;
+
+  // 更新按钮外观
+  btnElement.textContent = isCollapsed ? '+' : '−';
+  btnElement.title = isCollapsed ? '展开' : '折叠';
+
+  // 如果展开了，需要重新计算一下 textarea 高度
+  if (!isCollapsed) {
+    const ta = colElement.querySelector('textarea');
+    if (ta) {
+      // 延迟一点点，等过渡动画结束再算高度比较准
+      setTimeout(() => autoGrowTextarea(ta), 50);
+    }
+  }
+
+  // 更新整体布局状态
+  updateLayoutState();
+  scheduleSaveColumns();
+}
+
+/* ===== 移除最后一栏（回退） ===== */
+function removeColumn() {
+  if (columnData.length <= 1) return;
+
+  columnData.pop(); // 移除数据
+  const lastCol = columnsContainer.lastElementChild;
+  if (lastCol) {
+    columnsContainer.removeChild(lastCol);
+  }
+
+  saveAllColumns();
+  updateLayoutState();
+  autoGrowAll();
+}
+
+/* ===== 根据存储重建 ===== */
+function rebuildColumnsFromStorage() {
+  columnsContainer.innerHTML = '';
+  columnData = [];
+
+  let stored = null;
+  try {
+    const raw = localStorage.getItem(KEY_COLUMNS);
+    if (raw) stored = JSON.parse(raw);
+  } catch (e) {}
+
+  // 兼容旧数据格式（如果之前存的是单纯的字符串数组）
+  if (Array.isArray(stored) && stored.length > 0 && typeof stored[0] === 'string') {
+    columnData = stored.map(val => ({ value: val, collapsed: false }));
+  } 
+  // 如果已经是对象数组
+  else if (Array.isArray(stored) && stored.length > 0 && typeof stored[0] === 'object') {
+    columnData = stored;
+  } 
+  // 完全没有任何数据时的初始化
+  else {
+    const oldText = localStorage.getItem(KEY_TEXT);
+    columnData = [{ value: oldText || '', collapsed: false }];
+  }
+
+  if (columnData.length === 0) {
+    columnData = [{ value: '', collapsed: false }];
+  }
+
+  // 根据数据渲染
+  columnData.forEach(data => {
+    createColumn(data);
+  });
+
+  updateLayoutState();
+}
+
+/* ===== 添加一栏 ===== */
+function addColumn() {
+  const newData = { value: '', collapsed: false };
+  columnData.push(newData);
+  
+  createColumn(newData);
+  saveAllColumns();
+  autoGrowAll();
+  updateLayoutState();
+  
+  // 让新栏的 textarea 获得焦点
+  const lastTa = columnsContainer.lastElementChild.querySelector('textarea');
+  if (lastTa) lastTa.focus();
+}
+
+/* ===== 滑动条 ===== */
+maskRange.addEventListener('input', () => {
+  const v = parseInt(maskRange.value, 10);
+  applyMask(v);
+  localStorage.setItem(KEY_MASK, v);
+});
+
+/* ===== 换背景 ===== */
 document.getElementById('btnUpload').addEventListener('click', () => {
   fileInput.click();
 });
@@ -584,24 +679,60 @@ fileInput.addEventListener('change', () => {
   reader.onload = (e) => {
     const dataUrl = e.target.result;
     bg.style.backgroundImage = `url(${dataUrl})`;
-    // 存入大容量数据库，不再弹提示
-    saveBgToDB(dataUrl);
+    try {
+      localStorage.setItem(KEY_BG, dataUrl);
+    } catch (err) {
+      alert('图片太大，浏览器存不下。换一张小一点的图试试。');
+    }
   };
   reader.readAsDataURL(file);
+
   fileInput.value = '';
 });
 
-/* 清除背景 */
+/* ===== 清除背景 ===== */
 document.getElementById('btnClearBg').addEventListener('click', () => {
   bg.style.backgroundImage = '';
-  clearBgFromDB();
+  localStorage.removeItem(KEY_BG);
 });
 
-fontBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    setFont(btn.dataset.font);
-  });
+/* ===== 分栏按钮 ===== */
+btnAddCol.addEventListener('click', addColumn);
+btnRemoveCol.addEventListener('click', removeColumn);
+
+/* ===== 窗口尺寸变化时重新计算高度 ===== */
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    autoGrowAll();
+  }, 200);
 });
+
+/* ===== 初始化 ===== */
+window.addEventListener('DOMContentLoaded', () => {
+  const b = localStorage.getItem(KEY_BG);
+  if (b) bg.style.backgroundImage = `url(${b})`;
+
+  const m = localStorage.getItem(KEY_MASK);
+  const initMask = m !== null ? parseInt(m, 10) : 82;
+  maskRange.value = initMask;
+  applyMask(initMask);
+
+  const ti = localStorage.getItem(KEY_TITLE);
+  if (ti) titleEl.textContent = ti;
+
+  rebuildColumnsFromStorage();
+
+  setTimeout(autoGrowAll, 50);
+  setTimeout(autoGrowAll, 200);
+});
+
+if (document.fonts) {
+  document.fonts.ready.then(() => {
+    autoGrowAll();
+  });
+}
 </script>
 
 </body>
