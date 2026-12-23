@@ -83,7 +83,7 @@ body {
   transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
-/* ===== 吸顶顶栏（方案 A：极简透明 + 顶部轻渐隐） ===== */
+/* ===== 吸顶顶栏（极简透明 + 顶部轻渐隐） ===== */
 .topbar {
   position: fixed;
   top: 0;
@@ -98,7 +98,6 @@ body {
   will-change: transform;
 }
 
-/* 极淡的顶部渐隐，防止正文和按钮完全糊在一起，但不形成实体条 */
 .topbar::before {
   content: "";
   position: absolute;
@@ -213,15 +212,9 @@ body.multi-col-active .topbar-inner { max-width: 1370px; }
 }
 
 .bg-control .seg-btn:hover { color: #8a8a85; }
+.bg-control .seg-btn:active { transform: scale(0.94); color: #1a1a1a; }
 
-.bg-control .seg-btn:active {
-  transform: scale(0.94);
-  color: #1a1a1a;
-}
-
-.bg-control .seg-btn.tap-flash {
-  animation: tapFlash 0.28s ease;
-}
+.bg-control .seg-btn.tap-flash { animation: tapFlash 0.28s ease; }
 
 @keyframes tapFlash {
   0% { color: #c0c0bd; }
@@ -295,15 +288,24 @@ body.multi-col-active .topbar-inner { max-width: 1370px; }
   transition: all 0.3s ease;
 }
 
+/* 栏头部：左边折叠/锁，右边拖拽把手，左右平衡 */
 .col-header {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   height: 24px;
   margin-bottom: 4px;
 }
 
-.btn-collapse {
+.col-header-left,
+.col-header-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.btn-collapse,
+.btn-lock {
   background: none;
   border: none;
   font-family: inherit;
@@ -311,14 +313,65 @@ body.multi-col-active .topbar-inner { max-width: 1370px; }
   color: #c8c8c5;
   cursor: pointer;
   line-height: 1;
-  padding: 0 6px;
-  transition: color 0.3s ease, opacity 0.3s ease;
+  padding: 0 4px;
+  transition: color 0.3s ease, opacity 0.3s ease, transform 0.2s ease;
   opacity: 0.5;
 }
 
-.col:hover .btn-collapse { opacity: 1; }
-.btn-collapse:hover { color: #1a1a1a; }
+.btn-lock {
+  font-size: 11px;
+  padding: 0 3px;
+  line-height: 1;
+}
 
+.col:hover .btn-collapse,
+.col:hover .btn-lock,
+.col:hover .drag-handle {
+  opacity: 1;
+}
+
+.btn-collapse:hover,
+.btn-lock:hover,
+.drag-handle:hover {
+  color: #1a1a1a;
+}
+
+/* 锁定态：同一字形 ○，只变深、加粗、微放大 */
+.col.locked .btn-lock {
+  opacity: 1;
+  color: #1a1a1a;
+  font-weight: 700;
+  transform: scale(1.15);
+  text-shadow: 0 0 0.5px #1a1a1a;
+}
+
+/* 拖拽把手（右侧） */
+.drag-handle {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: -1px;
+  color: #c8c8c5;
+  cursor: grab;
+  line-height: 1;
+  padding: 0 4px;
+  opacity: 0.5;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.col.locked .drag-handle {
+  opacity: 0.22;
+  cursor: not-allowed;
+}
+
+/* 折叠状态 */
 .col.collapsed {
   flex: 0 0 24px;
   min-width: 24px;
@@ -327,7 +380,20 @@ body.multi-col-active .topbar-inner { max-width: 1370px; }
 
 .col.collapsed .btn-collapse { opacity: 1; color: #1a1a1a; }
 .col.collapsed .editor { display: none; }
+.col.collapsed .drag-handle { display: none; }
 
+/* 拖动中的视觉态 */
+.col.dragging {
+  opacity: 0.55;
+  transition: none;
+}
+
+.col.drag-over {
+  outline: 1px dashed #b0b0ad;
+  outline-offset: 4px;
+}
+
+/* 编辑区 */
 .col .editor {
   width: 100%;
   flex: 1;
@@ -596,10 +662,13 @@ function showSaved() {
 
 /* ===== 更新状态与布局 ===== */
 function updateLayoutState() {
-  const n = columnData.length;
-  const expandedN = columnData.filter(c => !c.collapsed).length;
+  const cols = Array.from(columnsContainer.querySelectorAll('.col'));
+  const n = cols.length;
+  const expandedN = cols.filter(c => !c.classList.contains('collapsed')).length;
   colCountHint.textContent = n;
-  btnRemoveCol.disabled = n <= 1;
+
+  const hasUnlocked = cols.some(c => !c.classList.contains('locked'));
+  btnRemoveCol.disabled = (n <= 1) || !hasUnlocked;
 
   if (expandedN > 1) {
     pageContainer.classList.add('multi-col');
@@ -648,14 +717,18 @@ titleEl.addEventListener('blur', () => {
   localStorage.setItem(KEY_TITLE, titleEl.textContent.trim());
 });
 
-/* ===== 保存所有栏数据 ===== */
+/* ===== 保存所有栏数据（按 DOM 顺序同步） ===== */
 function saveAllColumns() {
-  const editors = columnsContainer.querySelectorAll('.editor');
-  editors.forEach((ed, index) => {
-    if (columnData[index]) {
-      columnData[index].html = ed.innerHTML;
-    }
+  const cols = Array.from(columnsContainer.querySelectorAll('.col'));
+  columnData = cols.map(col => {
+    const ed = col.querySelector('.editor');
+    return {
+      html: ed ? ed.innerHTML : '',
+      collapsed: col.classList.contains('collapsed'),
+      locked: col.classList.contains('locked')
+    };
   });
+
   localStorage.setItem(KEY_COLUMNS, JSON.stringify(columnData));
   if (columnData.length > 0) {
     localStorage.setItem(KEY_TEXT, columnData[0].html || '');
@@ -825,19 +898,44 @@ function bindEditorEvents(ed) {
 }
 
 /* ===== 创建一栏 ===== */
-function createColumn(data = { html: '', collapsed: false }) {
+function createColumn(data = { html: '', collapsed: false, locked: false }) {
   const col = document.createElement('div');
-  col.className = 'col' + (data.collapsed ? ' collapsed' : '');
+  col.className = 'col' + (data.collapsed ? ' collapsed' : '') + (data.locked ? ' locked' : '');
   col.classList.add('reveal');
 
   const header = document.createElement('div');
   header.className = 'col-header';
 
+  const headerLeft = document.createElement('div');
+  headerLeft.className = 'col-header-left';
+
   const btn = document.createElement('button');
   btn.className = 'btn-collapse';
   btn.title = data.collapsed ? '展开' : '折叠';
   btn.textContent = data.collapsed ? '+' : '−';
-  header.appendChild(btn);
+
+  const lockBtn = document.createElement('button');
+  lockBtn.className = 'btn-lock';
+  lockBtn.type = 'button';
+  lockBtn.title = data.locked ? '已锁定（点击解锁）' : '锁定此栏';
+  lockBtn.textContent = '○'; // 统一字符，仅靠 CSS 区分状态
+
+  headerLeft.appendChild(btn);
+  headerLeft.appendChild(lockBtn);
+
+  const headerRight = document.createElement('div');
+  headerRight.className = 'col-header-right';
+
+  const dragHandle = document.createElement('button');
+  dragHandle.className = 'drag-handle';
+  dragHandle.type = 'button';
+  dragHandle.title = '拖动排序';
+  dragHandle.textContent = '⋮⋮';
+
+  headerRight.appendChild(dragHandle);
+
+  header.appendChild(headerLeft);
+  header.appendChild(headerRight);
   col.appendChild(header);
 
   const ed = document.createElement('div');
@@ -850,38 +948,175 @@ function createColumn(data = { html: '', collapsed: false }) {
   col.appendChild(ed);
   columnsContainer.appendChild(col);
 
+  col._dataRef = data;
+
   bindEditorEvents(ed);
   observeReveal(col);
   setupEditorRevealObserver(ed);
+  attachDragHandlers(col, dragHandle);
 
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    toggleCollapse(col, btn, data);
+    toggleCollapse(col, btn);
+  });
+
+  lockBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleLock(col, lockBtn);
   });
 
   col.addEventListener('click', () => {
-    if (col.classList.contains('collapsed')) toggleCollapse(col, btn, data);
+    if (col.classList.contains('collapsed')) {
+      toggleCollapse(col, btn);
+    }
   });
 
   return ed;
 }
 
 /* ===== 折叠/展开 ===== */
-function toggleCollapse(colElement, btnElement, dataRef) {
+function toggleCollapse(colElement, btnElement) {
   const isCollapsed = colElement.classList.toggle('collapsed');
-  dataRef.collapsed = isCollapsed;
   btnElement.textContent = isCollapsed ? '+' : '−';
   btnElement.title = isCollapsed ? '展开' : '折叠';
   updateLayoutState();
   scheduleSaveColumns();
 }
 
-/* ===== 移除最后一栏 ===== */
+/* ===== 锁定/解锁 ===== */
+function toggleLock(colElement, lockBtn) {
+  const isLocked = colElement.classList.toggle('locked');
+  lockBtn.textContent = '○'; // 字符不变，CSS 负责深浅/粗细
+  lockBtn.title = isLocked ? '已锁定（点击解锁）' : '锁定此栏';
+  if (colElement._dataRef) colElement._dataRef.locked = isLocked;
+  updateLayoutState();
+  scheduleSaveColumns();
+}
+
+/* ===== 指针拖动排序 ===== */
+function attachDragHandlers(col, handle) {
+  let pressTimer = null;
+  let active = false;
+  let startX = 0, startY = 0;
+  let currentOver = null;
+  let isTouch = false;
+
+  function beginDrag(e) {
+    if (col.classList.contains('locked')) return;
+    active = true;
+    col.classList.add('dragging');
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+    document.body.style.userSelect = 'none';
+  }
+
+  function cleanup() {
+    active = false;
+    clearTimeout(pressTimer);
+    pressTimer = null;
+    col.classList.remove('dragging');
+    if (currentOver) {
+      currentOver.classList.remove('drag-over');
+      currentOver = null;
+    }
+    document.body.style.userSelect = '';
+  }
+
+  function findTarget(x, y) {
+    const cols = Array.from(columnsContainer.querySelectorAll('.col')).filter(c => c !== col);
+    let best = null;
+    let bestDist = Infinity;
+    for (const c of cols) {
+      const r = c.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        return c;
+      }
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < bestDist) { bestDist = d; best = c; }
+    }
+    return best;
+  }
+
+  handle.addEventListener('pointerdown', (e) => {
+    if (col.classList.contains('locked')) return;
+    e.preventDefault();
+    isTouch = e.pointerType === 'touch';
+    startX = e.clientX;
+    startY = e.clientY;
+
+    if (isTouch) {
+      pressTimer = setTimeout(() => {
+        beginDrag(e);
+      }, 300);
+    } else {
+      beginDrag(e);
+    }
+  });
+
+  handle.addEventListener('pointermove', (e) => {
+    if (!active) {
+      if (pressTimer) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+      }
+      return;
+    }
+
+    if (e.cancelable) e.preventDefault();
+
+    const target = findTarget(e.clientX, e.clientY);
+    if (currentOver && currentOver !== target) {
+      currentOver.classList.remove('drag-over');
+    }
+    currentOver = target;
+    if (currentOver) currentOver.classList.add('drag-over');
+  }, { passive: false });
+
+  function finishDrag(e) {
+    if (!active) {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+      return;
+    }
+
+    const target = findTarget(e.clientX, e.clientY);
+    if (target && target !== col) {
+      const children = Array.from(columnsContainer.children);
+      const fromIdx = children.indexOf(col);
+      const toIdx = children.indexOf(target);
+      if (fromIdx < toIdx) {
+        columnsContainer.insertBefore(col, target.nextSibling);
+      } else {
+        columnsContainer.insertBefore(col, target);
+      }
+      scheduleSaveColumns();
+    }
+
+    cleanup();
+  }
+
+  handle.addEventListener('pointerup', finishDrag);
+  handle.addEventListener('pointercancel', finishDrag);
+  handle.addEventListener('lostpointercapture', finishDrag);
+}
+
+/* ===== 移除分栏：从后往前删第一个未锁定的 ===== */
 function removeColumn() {
-  if (columnData.length <= 1) return;
-  columnData.pop();
-  const lastCol = columnsContainer.lastElementChild;
-  if (lastCol) columnsContainer.removeChild(lastCol);
+  const cols = Array.from(columnsContainer.querySelectorAll('.col'));
+  if (cols.length <= 1) return;
+
+  let target = null;
+  for (let i = cols.length - 1; i >= 0; i--) {
+    if (!cols[i].classList.contains('locked')) {
+      target = cols[i];
+      break;
+    }
+  }
+  if (!target) return;
+
+  columnsContainer.removeChild(target);
   saveAllColumns();
   updateLayoutState();
 }
@@ -898,19 +1133,20 @@ function rebuildColumnsFromStorage() {
   } catch (e) {}
 
   if (Array.isArray(stored) && stored.length > 0 && typeof stored[0] === 'string') {
-    columnData = stored.map(val => ({ html: val, collapsed: false }));
+    columnData = stored.map(val => ({ html: val, collapsed: false, locked: false }));
   } else if (Array.isArray(stored) && stored.length > 0 && typeof stored[0] === 'object') {
     columnData = stored.map(item => ({
       html: item.html ?? item.value ?? '',
-      collapsed: !!item.collapsed
+      collapsed: !!item.collapsed,
+      locked: !!item.locked
     }));
   } else {
     const oldText = localStorage.getItem(KEY_TEXT);
-    columnData = [{ html: oldText || '', collapsed: false }];
+    columnData = [{ html: oldText || '', collapsed: false, locked: false }];
   }
 
   if (columnData.length === 0) {
-    columnData = [{ html: '', collapsed: false }];
+    columnData = [{ html: '', collapsed: false, locked: false }];
   }
 
   columnData.forEach(data => createColumn(data));
@@ -919,12 +1155,13 @@ function rebuildColumnsFromStorage() {
 
 /* ===== 添加一栏 ===== */
 function addColumn() {
-  const newData = { html: '', collapsed: false };
+  const newData = { html: '', collapsed: false, locked: false };
   columnData.push(newData);
   createColumn(newData);
   saveAllColumns();
   updateLayoutState();
-  const lastEd = columnsContainer.lastElementChild.querySelector('.editor');
+  const lastCol = columnsContainer.lastElementChild;
+  const lastEd = lastCol && lastCol.querySelector('.editor');
   if (lastEd) lastEd.focus();
 }
 
